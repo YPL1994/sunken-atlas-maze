@@ -39,9 +39,9 @@ export const PALETTE = {
   brass: '#e0a83c',
   brassBright: '#ffd66e',
   coral: '#ff7a59',
-  wall: '#1d4a5a',
-  wallTop: '#2e6b7d',
-  floor: '#d9c491',
+  wall: '#102f3d',
+  wallTop: '#2a7d94',
+  floor: '#ecd29c',
   floorWet: '#9db8a4',
   fog: '#071820',
 };

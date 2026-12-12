@@ -91,6 +91,7 @@ function stageWalk(targets, fraction = 1) {
       game.player.x = cell.x; game.player.y = cell.y;
       game.player.px = cell.x; game.player.py = cell.y;
       game.steps += 1;
+      if (game.trail) game.trail.push({ x: cell.x, y: cell.y });
       game.reveal(cell.x, cell.y);
     }
   }
@@ -99,9 +100,11 @@ function stageWalk(targets, fraction = 1) {
 function stageShot(name) {
   game.screen = SCREEN.PLAY;
   if (name === 'cover') {
-    stageWalk([game.seals[2], game.seals[1]], 0.86);
-    game.elapsed = 48; game.tideLeft = 102; game.score = 640;
-    game.say('Brass seals hide in dead ends — your chart remembers every aisle.', 999);
+    stageWalk([game.seals[0]], 1);
+    game.seals[0].taken = true;
+    stageWalk([game.seals[1]], 0.62);
+    game.elapsed = 48; game.tideLeft = 102; game.score = 890;
+    game.say('One seal recovered — the EXIT beacon burns through the fog.', 999);
   } else if (name === 'sonar') {
     game.loadChapter(1);
     game.screen = SCREEN.PLAY;

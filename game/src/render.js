@@ -98,7 +98,7 @@ function drawWalls(ctx, game, geo, cell) {
   const x = geo.x + cell.x * geo.cell;
   const y = geo.y + cell.y * geo.cell;
   const c = geo.cell;
-  const thick = Math.max(4, Math.floor(c * 0.24));
+  const thick = Math.max(5, Math.floor(c * 0.34));
   const segments = [];
   if (cell.walls.n) segments.push([x - 1, y - thick / 2, c + 2, thick]);
   if (cell.walls.s) segments.push([x - 1, y + c - thick / 2, c + 2, thick]);
@@ -143,6 +143,12 @@ function drawGate(ctx, game, geo) {
   const y = geo.y + game.exit.y * geo.cell;
   const c = geo.cell;
   const open = game.gateOpen;
+  // Beacon: the way out is always marked, sealed or open, even in fog.
+  const beam = ctx.createRadialGradient(x + c / 2, y + c / 2, 2, x + c / 2, y + c / 2, c * 2.1);
+  beam.addColorStop(0, open ? 'rgba(80,255,170,0.75)' : 'rgba(255,122,89,0.65)');
+  beam.addColorStop(1, 'rgba(255,122,89,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath(); ctx.arc(x + c / 2, y + c / 2, c * 2.1, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = open ? '#1e7a5a' : '#5a3a2e';
   roundRect(ctx, x + 2, y + 2, c - 4, c - 4, 4); ctx.fill();
   ctx.strokeStyle = open ? PALETTE.brassBright : PALETTE.coral;
@@ -154,7 +160,7 @@ function drawGate(ctx, game, geo) {
     ctx.fillStyle = glow;
     ctx.fillRect(x - c, y - c, c * 3, c * 3);
   }
-  text(ctx, open ? 'EXIT' : '⚓', x + c / 2, y + c / 2, `bold ${Math.max(9, c * 0.42)}px ${SANS}`,
+  text(ctx, 'EXIT', x + c / 2, y + c / 2, `bold ${Math.max(9, c * 0.42)}px ${SANS}`,
     open ? '#eafff2' : '#ffd9c9', 'center');
   if (!open) {
     for (let i = 0; i < game.sealsLeft; i += 1) {
@@ -169,7 +175,7 @@ function drawGate(ctx, game, geo) {
 function drawPlayer(ctx, game, geo) {
   const x = geo.x + (game.player.px + 0.5) * geo.cell;
   const y = geo.y + (game.player.py + 0.5) * geo.cell;
-  const r = geo.cell * 0.36;
+  const r = geo.cell * 0.44;
   const bob = Math.sin(game.clock * 6) * (game.moving ? 1.6 : 0.6);
   // Lantern light.
   const light = ctx.createRadialGradient(x, y, r, x, y, geo.cell * game.sight);
@@ -185,6 +191,8 @@ function drawPlayer(ctx, game, geo) {
   ctx.ellipse(x, y + r * 0.95, r * (1.15 + Math.sin(game.clock * 3) * 0.12), r * 0.36, 0, 0, Math.PI * 2);
   ctx.stroke();
   // Archivist: teal coat, brass lantern, parchment satchel.
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y + bob * 0.3, r + 2.5, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#173f52';
   ctx.beginPath(); ctx.arc(x, y + bob * 0.3, r, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 2; ctx.stroke();
@@ -212,18 +220,22 @@ function drawBoard(ctx, game) {
     if (!explored && !visible) {
       // Uncharted water: dark, but with a faint shelf grid so the fog reads
       // as somewhere, not as a hole in the picture.
-      ctx.fillStyle = (cell.x + cell.y) % 2 ? '#0a2432' : '#0c2a3a';
+      ctx.fillStyle = '#0a2e42';
       ctx.fillRect(geo.x + cell.x * geo.cell, geo.y + cell.y * geo.cell, geo.cell, geo.cell);
-      ctx.fillStyle = 'rgba(191,232,221,0.07)';
+      ctx.strokeStyle = 'rgba(140,210,200,0.10)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(geo.x + (cell.x + 0.5) * geo.cell, geo.y + (cell.y + 0.5) * geo.cell, 1.6, 0, Math.PI * 2);
-      ctx.fill();
+      const wy = geo.y + (cell.y + 0.55) * geo.cell;
+      ctx.moveTo(geo.x + cell.x * geo.cell + 3, wy);
+      ctx.quadraticCurveTo(geo.x + (cell.x + 0.5) * geo.cell, wy - 3,
+        geo.x + (cell.x + 1) * geo.cell - 3, wy);
+      ctx.stroke();
       continue;
     }
     drawCellFloor(ctx, game, geo, cell);
     if (!visible) {
       // Charted but out of lantern light: dim ink memory.
-      ctx.fillStyle = 'rgba(7,24,32,0.34)';
+      ctx.fillStyle = 'rgba(7,24,32,0.18)';
       ctx.fillRect(geo.x + cell.x * geo.cell, geo.y + cell.y * geo.cell, geo.cell, geo.cell);
     }
   }
@@ -245,11 +257,36 @@ function drawBoard(ctx, game) {
       drawWalls(ctx, game, geo, cell);
     }
   }
-  if (game.explored.has(key(game.exit.x, game.exit.y)) || game.gateOpen) drawGate(ctx, game, geo);
+  // Ink trail: every aisle actually walked, so the run reads at a glance.
+  if (game.trail && game.trail.length > 1) {
+    ctx.strokeStyle = 'rgba(20,96,122,0.85)';
+    ctx.lineWidth = Math.max(3, geo.cell * 0.16);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    game.trail.forEach((step, i) => {
+      const tx = geo.x + (step.x + 0.5) * geo.cell;
+      const ty = geo.y + (step.y + 0.5) * geo.cell;
+      if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    });
+    ctx.stroke();
+    ctx.fillStyle = '#14607a';
+    ctx.beginPath();
+    ctx.arc(geo.x + (game.trail[0].x + 0.5) * geo.cell,
+      geo.y + (game.trail[0].y + 0.5) * geo.cell, Math.max(3, geo.cell * 0.18), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  drawGate(ctx, game, geo);
   for (const seal of game.seals) {
-    if (!seal.taken && game.isVisible(seal.x, seal.y)) {
-      drawSeal(ctx, geo.x + (seal.x + 0.5) * geo.cell, geo.y + (seal.y + 0.5) * geo.cell,
-        geo.cell * 0.34, game.clock);
+    if (!seal.taken && (game.isVisible(seal.x, seal.y)
+      || game.explored.has(key(seal.x, seal.y)))) {
+      const sx = geo.x + (seal.x + 0.5) * geo.cell;
+      const sy = geo.y + (seal.y + 0.5) * geo.cell;
+      const halo = ctx.createRadialGradient(sx, sy, 2, sx, sy, geo.cell * 0.95);
+      halo.addColorStop(0, 'rgba(255,214,110,0.65)');
+      halo.addColorStop(1, 'rgba(255,214,110,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(sx, sy, geo.cell * 0.95, 0, Math.PI * 2); ctx.fill();
+      drawSeal(ctx, sx, sy, geo.cell * 0.42, game.clock);
     }
   }
   for (const item of [...game.lanterns, ...game.shells]) {
@@ -310,7 +347,7 @@ function drawChartPanel(ctx, game) {
     if (cellData.walls.e) { ctx.moveTo(mapX + (cx + 1) * cell, mapY + cy * cell); ctx.lineTo(mapX + (cx + 1) * cell, mapY + (cy + 1) * cell); }
     ctx.stroke();
   }
-  if (game.explored.has(key(game.exit.x, game.exit.y)) || game.gateOpen) {
+  {
     ctx.fillStyle = game.gateOpen ? '#1e7a5a' : PALETTE.coral;
     ctx.fillRect(mapX + game.exit.x * cell - 1, mapY + game.exit.y * cell - 1, cell + 2, cell + 2);
   }

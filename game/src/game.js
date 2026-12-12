@@ -38,6 +38,7 @@ export class DrownedAtlas {
     this.moving = null;
     this.queue = [];
     this.explored = new Set();
+    this.trail = [{ x: this.start.x, y: this.start.y }];
     this.chalk = new Set();
     this.steps = 0;
     this.elapsed = 0;
@@ -142,6 +143,7 @@ export class DrownedAtlas {
   arrive(cell) {
     this.player.x = cell.x;
     this.player.y = cell.y;
+    this.trail.push({ x: cell.x, y: cell.y });
     this.reveal(cell.x, cell.y);
     for (const seal of this.seals) {
       if (!seal.taken && seal.x === cell.x && seal.y === cell.y) {
