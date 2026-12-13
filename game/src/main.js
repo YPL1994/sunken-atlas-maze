@@ -100,10 +100,13 @@ function stageWalk(targets, fraction = 1) {
 function stageShot(name) {
   game.screen = SCREEN.PLAY;
   if (name === 'cover') {
+    game.lanternBoost = 999;
     stageWalk([game.seals[0]], 1);
     game.seals[0].taken = true;
-    stageWalk([game.seals[1]], 0.62);
-    stageWalk([game.exit], 0.30);
+    stageWalk([game.seals[1]], 1);
+    game.seals[1].taken = true;
+    stageWalk([game.seals[2]], 0.72);
+    stageWalk([game.exit], 0.38);
     if (game.wardens[0]) {
       const nearPath = findPath(game.maze, game.player, game.exit);
       const spot = nearPath[Math.min(4, nearPath.length - 1)] || game.exit;
@@ -112,13 +115,18 @@ function stageShot(name) {
       game.reveal(spot.x, spot.y);
     }
     game.elapsed = 48; game.tideLeft = 102; game.score = 890;
-    game.say('One seal recovered — but the Tide Warden hunts your lantern!', 999);
+    game.say('Two seals recovered — but the Tide Warden hunts your lantern!', 999);
   } else if (name === 'sonar') {
     game.loadChapter(1);
     game.screen = SCREEN.PLAY;
+    game.lanternBoost = 999;
     stageWalk([game.seals[0]], 1);
     game.seals[0].taken = true;
-    stageWalk([game.seals[3], game.seals[1]], 0.82);
+    stageWalk([game.seals[3]], 1);
+    game.seals[3].taken = true;
+    stageWalk([game.seals[1]], 1);
+    game.seals[1].taken = true;
+    stageWalk([game.seals[2]], 0.78);
     game.elapsed = 71; game.tideLeft = 104; game.score = 1180;
     game.floodPhase = 1;
     game.pings = 2;

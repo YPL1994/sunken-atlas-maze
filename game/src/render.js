@@ -237,6 +237,16 @@ function drawBoard(ctx, game) {
       ctx.quadraticCurveTo(geo.x + (cell.x + 0.5) * geo.cell, wy - 3,
         geo.x + (cell.x + 1) * geo.cell - 3, wy);
       ctx.stroke();
+      // Dim shelf silhouettes: the uncharted stacks still read as maze.
+      ctx.strokeStyle = 'rgba(90,170,190,0.34)';
+      ctx.lineWidth = Math.max(3, geo.cell * 0.16);
+      ctx.beginPath();
+      const fx = geo.x + cell.x * geo.cell; const fy = geo.y + cell.y * geo.cell;
+      if (cell.walls.n) { ctx.moveTo(fx, fy); ctx.lineTo(fx + geo.cell, fy); }
+      if (cell.walls.s) { ctx.moveTo(fx, fy + geo.cell); ctx.lineTo(fx + geo.cell, fy + geo.cell); }
+      if (cell.walls.w) { ctx.moveTo(fx, fy); ctx.lineTo(fx, fy + geo.cell); }
+      if (cell.walls.e) { ctx.moveTo(fx + geo.cell, fy); ctx.lineTo(fx + geo.cell, fy + geo.cell); }
+      ctx.stroke();
       continue;
     }
     drawCellFloor(ctx, game, geo, cell);
