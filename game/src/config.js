@@ -2,28 +2,28 @@
 // Layout constants and the three archive chapters. Everything is drawn on one
 // 1280x480 canvas: the flooded stacks on the left, your inked chart on the right.
 export const VIEW = { width: 1280, height: 480 };
-export const BOARD = { x: 18, y: 64, width: 884, height: 398 };
-export const PANEL = { x: 918, y: 14, width: 348, height: 452 };
+export const BOARD = { x: 8, y: 54, width: 1112, height: 418 };
+export const PANEL = { x: 1128, y: 8, width: 144, height: 464 };
 
 export const CHAPTERS = [
   {
     name: 'Chapter I — The Reading Room',
     short: 'Reading Room',
-    cols: 29, rows: 13, seals: 3, braid: 0.10,
+    cols: 34, rows: 13, seals: 3, braid: 0.10,
     tideSeconds: 165, floodEvery: 26, currents: 0, lanterns: 2, pings: 3, wardens: 1,
     sight: 3.4, blurb: 'Three brass seals wake the tide gate.',
   },
   {
     name: 'Chapter II — The Chart Vault',
     short: 'Chart Vault',
-    cols: 33, rows: 15, seals: 4, braid: 0.14,
+    cols: 38, rows: 14, seals: 4, braid: 0.14,
     tideSeconds: 190, floodEvery: 22, currents: 5, lanterns: 2, pings: 3, wardens: 1,
     sight: 3.2, blurb: 'Currents shove you down the flooded aisles.',
   },
   {
     name: 'Chapter III — The Sunken Stacks',
     short: 'Sunken Stacks',
-    cols: 37, rows: 17, seals: 5, braid: 0.18,
+    cols: 42, rows: 15, seals: 5, braid: 0.18,
     tideSeconds: 220, floodEvery: 18, currents: 8, lanterns: 3, pings: 4, wardens: 2,
     sight: 3.0, blurb: 'Five seals, thin light, and the water is impatient.',
   },

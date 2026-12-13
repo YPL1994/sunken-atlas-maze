@@ -56,14 +56,12 @@ function drawBackdrop(ctx, game) {
     ctx.arc(x, y, 1 + (i % 3) * 0.7, 0, Math.PI * 2);
     ctx.fill();
   }
-  text(ctx, 'THE DROWNED ATLAS', 20, 26, `bold 27px ${SERIF}`, PALETTE.parchment);
-  text(ctx, game.chapter.name, 22, 50, `italic 14px ${SERIF}`, PALETTE.foam);
+  text(ctx, 'THE DROWNED ATLAS', 14, 24, `bold 25px ${SERIF}`, PALETTE.parchment);
+  text(ctx, game.chapter.name, 330, 24, `italic 15px ${SERIF}`, PALETTE.foam);
   const tide = Math.max(0, Math.ceil(game.tideLeft));
   const tideText = `${Math.floor(tide / 60)}:${String(tide % 60).padStart(2, '0')}`;
   const urgent = game.tideLeft < 30 && game.screen === SCREEN.PLAY;
-  text(ctx, `TIDE ${tideText}`, 610, 26, `bold 24px ${SANS}`, urgent ? PALETTE.coral : PALETTE.brassBright, 'center');
-  text(ctx, `STEPS ${game.steps}   ·   CHART ${game.chartPercent}%   ·   SCORE ${game.totalScore + game.score}`,
-    610, 50, `bold 14px ${SANS}`, PALETTE.foam, 'center');
+  text(ctx, `TIDE ${tideText}`, 760, 24, `bold 24px ${SANS}`, urgent ? PALETTE.coral : PALETTE.brassBright, 'center');
 }
 
 function drawCellFloor(ctx, game, geo, cell) {
@@ -139,8 +137,8 @@ function drawSeal(ctx, x, y, r, clock) {
 }
 
 function drawGate(ctx, game, geo) {
-  const x = geo.x + game.exit.x * geo.cell;
-  const y = geo.y + game.exit.y * geo.cell;
+  const x = Math.min(geo.x + game.exit.x * geo.cell, geo.x + geo.width - geo.cell * 1.5);
+  const y = Math.max(geo.y + game.exit.y * geo.cell, geo.y + geo.cell * 0.6);
   const c = geo.cell;
   const open = game.gateOpen;
   // Beacon: the way out is always marked, sealed or open, even in fog.
@@ -150,8 +148,8 @@ function drawGate(ctx, game, geo) {
   ctx.fillStyle = beam;
   ctx.beginPath(); ctx.arc(x + c / 2, y + c / 2, c * 2.1, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = open ? '#1e7a5a' : '#7a2e1e';
-  roundRect(ctx, x - c * 0.22, y - c * 0.30, c * 1.44, c * 1.44, 7); ctx.fill();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+  roundRect(ctx, x - c * 0.45, y - c * 0.55, c * 1.9, c * 1.9, 9); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
   ctx.strokeStyle = open ? PALETTE.brassBright : PALETTE.coral;
   ctx.lineWidth = 2.5; ctx.stroke();
   if (open) {
@@ -161,7 +159,7 @@ function drawGate(ctx, game, geo) {
     ctx.fillStyle = glow;
     ctx.fillRect(x - c, y - c, c * 3, c * 3);
   }
-  text(ctx, open ? 'EXIT' : 'EXIT 🔒', x + c / 2, y + c / 2, `bold ${Math.max(11, c * 0.52)}px ${SANS}`,
+  text(ctx, open ? 'EXIT' : 'EXIT 🔒', x + c / 2, y + c / 2, `bold ${Math.max(15, c * 0.72)}px ${SANS}`,
     open ? '#eafff2' : '#ffd9c9', 'center');
   if (!open) {
     for (let i = 0; i < game.sealsLeft; i += 1) {
@@ -176,7 +174,7 @@ function drawGate(ctx, game, geo) {
 function drawPlayer(ctx, game, geo) {
   const x = geo.x + (game.player.px + 0.5) * geo.cell;
   const y = geo.y + (game.player.py + 0.5) * geo.cell;
-  const r = geo.cell * 0.54;
+  const r = geo.cell * 0.74;
   const bob = Math.sin(game.clock * 6) * (game.moving ? 1.6 : 0.6);
   // Lantern light.
   const light = ctx.createRadialGradient(x, y, r, x, y, geo.cell * game.sight);
@@ -214,6 +212,8 @@ function drawPlayer(ctx, game, geo) {
   ctx.arc(x + fx * r * 1.05, y + fy * r * 1.05 + bob * 0.3, r * 0.34, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#8a5d14'; ctx.lineWidth = 1.5; ctx.stroke();
+  text(ctx, 'YOU', x, (y - r * 1.55 < geo.y + 14 ? y + r * 1.7 : y - r * 1.55) + bob * 0.3,
+    `bold ${Math.max(13, geo.cell * 0.62)}px ${SANS}`, '#ffffff', 'center');
 }
 
 function drawBoard(ctx, game) {
@@ -337,7 +337,7 @@ function drawBoard(ctx, game) {
       && !game.explored.has(key(warden.x, warden.y))) continue;
     const wx = geo.x + (warden.px + 0.5) * geo.cell;
     const wy = geo.y + (warden.py + 0.5) * geo.cell;
-    const wr = geo.cell * 0.56;
+    const wr = geo.cell * 0.74;
     const halo = ctx.createRadialGradient(wx, wy, 2, wx, wy, geo.cell * 1.3);
     halo.addColorStop(0, 'rgba(255,80,60,0.55)');
     halo.addColorStop(1, 'rgba(255,80,60,0)');
@@ -364,102 +364,71 @@ function drawBoard(ctx, game) {
 function drawChartPanel(ctx, game) {
   const { x, y, width, height } = PANEL;
   ctx.fillStyle = PALETTE.parchment;
-  roundRect(ctx, x, y, width, height, 12); ctx.fill();
+  roundRect(ctx, x, y, width, height, 10); ctx.fill();
   ctx.strokeStyle = '#8a6d2f'; ctx.lineWidth = 3; ctx.stroke();
-  text(ctx, 'YOUR CHART', x + width / 2, y + 24, `bold 19px ${SERIF}`, PALETTE.ink, 'center');
-  text(ctx, `${game.chapter.short} · inked ${game.chartPercent}%`, x + width / 2, y + 46,
-    `italic 13px ${SERIF}`, '#5a4a2a', 'center');
-  // Minimap: only explored cells are inked; the rest is blank parchment.
-  const mapW = width - 36;
-  const cell = Math.min(mapW / game.maze.cols, 168 / game.maze.rows);
+  const cx = x + width / 2;
+  text(ctx, 'CHART', cx, y + 22, `bold 17px ${SERIF}`, PALETTE.ink, 'center');
+  text(ctx, `${game.chartPercent}%`, cx, y + 44, `bold 15px ${SANS}`, '#5a4a2a', 'center');
+  // Minimap strip: explored cells inked, YOU red, EXIT block, warden dark red.
+  const cell = Math.min((width - 16) / game.maze.cols, 150 / game.maze.rows);
   const mapX = x + (width - cell * game.maze.cols) / 2;
-  const mapY = y + 60;
+  const mapY = y + 58;
   ctx.fillStyle = '#dcc794';
-  ctx.fillRect(mapX - 4, mapY - 4, cell * game.maze.cols + 8, cell * game.maze.rows + 8);
+  ctx.fillRect(mapX - 3, mapY - 3, cell * game.maze.cols + 6, cell * game.maze.rows + 6);
   for (const exploredKey of game.explored) {
-    const [cx, cy] = exploredKey.split(',').map(Number);
-    const cellData = cellAt(game.maze, cx, cy);
+    const [ex, ey] = exploredKey.split(',').map(Number);
     ctx.fillStyle = '#f4e8c4';
-    ctx.fillRect(mapX + cx * cell, mapY + cy * cell, cell, cell);
-    ctx.strokeStyle = '#3a5a68'; ctx.lineWidth = Math.max(1, cell * 0.22);
-    ctx.beginPath();
-    if (cellData.walls.n) { ctx.moveTo(mapX + cx * cell, mapY + cy * cell); ctx.lineTo(mapX + (cx + 1) * cell, mapY + cy * cell); }
-    if (cellData.walls.s) { ctx.moveTo(mapX + cx * cell, mapY + (cy + 1) * cell); ctx.lineTo(mapX + (cx + 1) * cell, mapY + (cy + 1) * cell); }
-    if (cellData.walls.w) { ctx.moveTo(mapX + cx * cell, mapY + cy * cell); ctx.lineTo(mapX + cx * cell, mapY + (cy + 1) * cell); }
-    if (cellData.walls.e) { ctx.moveTo(mapX + (cx + 1) * cell, mapY + cy * cell); ctx.lineTo(mapX + (cx + 1) * cell, mapY + (cy + 1) * cell); }
-    ctx.stroke();
+    ctx.fillRect(mapX + ex * cell, mapY + ey * cell, cell, cell);
   }
-  {
-    ctx.fillStyle = game.gateOpen ? '#1e7a5a' : PALETTE.coral;
-    ctx.fillRect(mapX + game.exit.x * cell - 1, mapY + game.exit.y * cell - 1, cell + 2, cell + 2);
-  }
+  ctx.fillStyle = game.gateOpen ? '#1e7a5a' : PALETTE.coral;
+  ctx.fillRect(mapX + game.exit.x * cell - 2, mapY + game.exit.y * cell - 2, cell + 4, cell + 4);
   for (const seal of game.seals) {
     if (!seal.taken && game.explored.has(key(seal.x, seal.y))) {
       ctx.fillStyle = PALETTE.brass;
       ctx.beginPath();
-      ctx.arc(mapX + (seal.x + 0.5) * cell, mapY + (seal.y + 0.5) * cell, Math.max(2.5, cell * 0.36), 0, Math.PI * 2);
+      ctx.arc(mapX + (seal.x + 0.5) * cell, mapY + (seal.y + 0.5) * cell, Math.max(2.5, cell * 0.4), 0, Math.PI * 2);
       ctx.fill();
     }
   }
   for (const warden of game.wardens || []) {
     ctx.fillStyle = '#8e2323';
     ctx.beginPath();
-    ctx.arc(mapX + (warden.px + 0.5) * cell, mapY + (warden.py + 0.5) * cell,
-      Math.max(3, cell * 0.44), 0, Math.PI * 2);
+    ctx.arc(mapX + (warden.px + 0.5) * cell, mapY + (warden.py + 0.5) * cell, Math.max(3.5, cell * 0.5), 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
   }
   ctx.fillStyle = '#c0392b';
   ctx.beginPath();
-  ctx.arc(mapX + (game.player.px + 0.5) * cell, mapY + (game.player.py + 0.5) * cell,
-    Math.max(3, cell * 0.42), 0, Math.PI * 2);
+  ctx.arc(mapX + (game.player.px + 0.5) * cell, mapY + (game.player.py + 0.5) * cell, Math.max(3.5, cell * 0.5), 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-
-  let lineY = mapY + cell * game.maze.rows + 26;
-  const row = (label, value, colour = PALETTE.ink) => {
-    text(ctx, label, x + 24, lineY, `bold 14px ${SANS}`, '#5a4a2a');
-    text(ctx, value, x + width - 24, lineY, `bold 15px ${SANS}`, colour, 'right');
-    lineY += 23;
+  // Icon stack: seals, gate, sonar, warden, flood.
+  let iy = mapY + cell * game.maze.rows + 34;
+  const icon = (glyph, label, colour) => {
+    text(ctx, glyph, cx, iy, `bold 26px ${SANS}`, colour, 'center');
+    text(ctx, label, cx, iy + 22, `bold 12.5px ${SANS}`, PALETTE.ink, 'center');
+    iy += 58;
   };
-  row('Brass seals', `${game.seals.length - game.sealsLeft} / ${game.seals.length}`);
-  row('Tide gate', game.gateOpen ? 'OPEN — go!' : `sealed ×${game.sealsLeft}`,
+  icon('§', `SEALS ${game.seals.length - game.sealsLeft}/${game.seals.length}`, '#8a5d14');
+  icon(game.gateOpen ? '➜' : '🔒', game.gateOpen ? 'EXIT OPEN' : `EXIT ×${game.sealsLeft}`,
     game.gateOpen ? '#1e7a5a' : '#c0392b');
-  row('Sonar shells (SPACE)', `${game.pings}`);
+  icon('◎', `SONAR ${game.pings}`, '#14607a');
   if (game.wardens && game.wardens.length) {
     const near = Math.min(...game.wardens.map((w) =>
       Math.abs(w.x - game.player.x) + Math.abs(w.y - game.player.y)));
-    row('Tide warden', near <= 8 ? `HUNTING — ${near} aisles!` : 'patrolling',
-      near <= 8 ? '#c0392b' : '#5a4a2a');
+    icon('▲', near <= 8 ? `WARDEN ${near}!` : 'WARDEN', near <= 8 ? '#c0392b' : '#5a4a2a');
   }
-  row('Floodwater', game.flooded ? 'RISING — low aisles slow' : 'low aisles dry',
-    game.flooded ? '#14607a' : '#5a4a2a');
-  const compass = game.compassTarget();
-  if (compass) {
-    const cx = x + 52; const cy = lineY + 18;
-    ctx.strokeStyle = '#8a6d2f'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.stroke();
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(compass.bearing);
-    ctx.fillStyle = '#c0392b';
-    ctx.beginPath(); ctx.moveTo(19, 0); ctx.lineTo(-6, -6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    text(ctx, game.gateOpen ? 'Compass: tide gate' : 'Compass: nearest seal', x + 88, cy - 10,
-      `bold 14px ${SANS}`, PALETTE.ink);
-    text(ctx, `${compass.steps} steps by open aisles`, x + 88, cy + 12, `13px ${SANS}`, '#5a4a2a');
-    lineY = cy + 38;
-  }
-  text(ctx, 'WASD / arrows — wade · Click charted cell — walk', x + width / 2, y + height - 38,
-    `12px ${SANS}`, '#5a4a2a', 'center');
-  text(ctx, 'Right-click chalk · SPACE sonar · P pause · R restart', x + width / 2, y + height - 18,
-    `12px ${SANS}`, '#5a4a2a', 'center');
+  icon('≈', game.flooded ? 'FLOOD ↑' : 'DRY', game.flooded ? '#14607a' : '#5a4a2a');
+  text(ctx, 'WASD move', cx, y + height - 34, `11.5px ${SANS}`, '#5a4a2a', 'center');
+  text(ctx, 'SPACE sonar', cx, y + height - 16, `11.5px ${SANS}`, '#5a4a2a', 'center');
 }
 
 function drawMessage(ctx, game) {
   if (!game.message || game.clock > game.messageUntil) return;
   ctx.fillStyle = 'rgba(6,28,40,0.88)';
-  roundRect(ctx, 90, VIEW.height - 44, 740, 34, 8); ctx.fill();
+  roundRect(ctx, 190, VIEW.height - 44, 740, 34, 8); ctx.fill();
   ctx.strokeStyle = PALETTE.brass; ctx.lineWidth = 1.5; ctx.stroke();
-  text(ctx, game.message, 460, VIEW.height - 27, `bold 14.5px ${SANS}`, PALETTE.parchment, 'center');
+  text(ctx, game.message, 560, VIEW.height - 27, `bold 14.5px ${SANS}`, PALETTE.parchment, 'center');
 }
 
 function overlay(ctx, title, lines, prompt) {
