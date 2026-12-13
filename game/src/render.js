@@ -173,8 +173,8 @@ function drawGate(ctx, game, geo) {
 
 function drawPlayer(ctx, game, geo) {
   const x = geo.x + (game.player.px + 0.5) * geo.cell;
-  const y = geo.y + (game.player.py + 0.5) * geo.cell;
   const r = geo.cell * 0.74;
+  const y = Math.max(geo.y + r + 4, geo.y + (game.player.py + 0.5) * geo.cell);
   const bob = Math.sin(game.clock * 6) * (game.moving ? 1.6 : 0.6);
   // Lantern light.
   const light = ctx.createRadialGradient(x, y, r, x, y, geo.cell * game.sight);
@@ -364,8 +364,12 @@ function drawBoard(ctx, game) {
     ctx.fillStyle = '#ffd66e';
     ctx.beginPath(); ctx.arc(wx - wr * 0.3, wy - wr * 0.25, wr * 0.14, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(wx + wr * 0.3, wy - wr * 0.25, wr * 0.14, 0, Math.PI * 2); ctx.fill();
-    text(ctx, 'WARDEN', wx, wy + wr * 1.35, `bold ${Math.max(8, geo.cell * 0.34)}px ${SANS}`,
-      '#ff9a8a', 'center');
+    ctx.font = `bold ${Math.max(10, geo.cell * 0.4)}px ${SANS}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = '#2a0a0a'; ctx.lineWidth = 4;
+    ctx.strokeText('WARDEN', wx, wy - wr * 1.5);
+    ctx.fillStyle = '#ffb3a3';
+    ctx.fillText('WARDEN', wx, wy - wr * 1.5);
   }
   drawPlayer(ctx, game, geo);
   return geo;
