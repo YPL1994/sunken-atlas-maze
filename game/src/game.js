@@ -3,7 +3,7 @@
 // been. Brass seals unlock the tide gate, currents and floodwater tax a route.
 import { CHAPTERS, SCORE } from './config.js';
 import { makeRng } from './random.js';
-import { DIRS, canStep, carveMaze, findPath, furnishChapter, key } from './maze.js';
+import { DIRS, canStep, carveMaze, distanceMap, findPath, furnishChapter, key } from './maze.js';
 import { sound } from './audio.js';
 
 export const SCREEN = { TITLE: 'title', PLAY: 'play', CHAPTER: 'chapter', DROWNED: 'drowned', WIN: 'win' };
@@ -44,6 +44,20 @@ export class DrownedAtlas {
     this.elapsed = 0;
     this.tideLeft = this.chapter.tideSeconds;
     this.floodPhase = 0; // 0 dry, rises to 1 while low cells are under water
+    // Tide wardens: hooded guardians that patrol the stacks and hunt by
+    // lantern light. Caught = the tide takes 12 seconds off your clock.
+    const distFromStart = distanceMap(this.maze, this.start);
+    const farCells = [...this.maze.cells]
+      .filter((c) => (distFromStart.get(key(c.x, c.y)) || 0) > 14
+        && !(c.x === this.exit.x && c.y === this.exit.y))
+      .sort((a, b) => (distFromStart.get(key(b.x, b.y)) || 0)
+        - (distFromStart.get(key(a.x, a.y)) || 0));
+    this.wardens = [];
+    for (let i = 0; i < (this.chapter.wardens || 0); i += 1) {
+      const spawn = farCells[Math.floor(farCells.length * (0.25 + i * 0.4))] || this.exit;
+      this.wardens.push({ x: spawn.x, y: spawn.y, px: spawn.x, py: spawn.y,
+        spawn: { x: spawn.x, y: spawn.y }, timer: 0.6 + i * 0.4, waypoint: i });
+    }
     this.pings = this.chapter.pings;
     this.pingUntil = 0;
     this.lanternBoost = 0;
@@ -226,6 +240,7 @@ export class DrownedAtlas {
       sound.drowned();
       return;
     }
+    this.updateWardens(dt);
     if (this.moving) {
       this.moving.t += dt / this.moving.duration;
       const t = Math.min(1, this.moving.t);
@@ -243,6 +258,36 @@ export class DrownedAtlas {
       const next = this.queue.shift();
       const dir = DIRS.find((d) => this.player.x + d.dx === next.x && this.player.y + d.dy === next.y);
       if (dir && !this.tryStep(dir)) this.queue = [];
+    }
+  }
+
+  updateWardens(dt) {
+    for (const warden of this.wardens) {
+      warden.px += (warden.x - warden.px) * Math.min(1, dt * 6);
+      warden.py += (warden.y - warden.py) * Math.min(1, dt * 6);
+      warden.timer -= dt;
+      if (warden.timer > 0) continue;
+      warden.timer = 0.85;
+      const distToPlayer = Math.abs(warden.x - this.player.x)
+        + Math.abs(warden.y - this.player.y);
+      let goal;
+      if (distToPlayer <= 8) {
+        goal = this.player; // hunting by your lantern light
+      } else {
+        const spots = [...this.seals.filter((s) => !s.taken), this.exit, this.start];
+        goal = spots[warden.waypoint % spots.length];
+        if (warden.x === goal.x && warden.y === goal.y) warden.waypoint += 1;
+      }
+      const path = findPath(this.maze, warden, goal);
+      if (path.length) { warden.x = path[0].x; warden.y = path[0].y; }
+      if (warden.x === this.player.x && warden.y === this.player.y) {
+        this.tideLeft = Math.max(1, this.tideLeft - 12);
+        this.score = Math.max(0, this.score - 150);
+        sound.bump();
+        this.say('The Tide Warden catches your coat — the tide takes 12 seconds!', 3.2);
+        warden.x = warden.spawn.x; warden.y = warden.spawn.y;
+        warden.px = warden.x; warden.py = warden.y;
+      }
     }
   }
 

@@ -149,8 +149,9 @@ function drawGate(ctx, game, geo) {
   beam.addColorStop(1, 'rgba(255,122,89,0)');
   ctx.fillStyle = beam;
   ctx.beginPath(); ctx.arc(x + c / 2, y + c / 2, c * 2.1, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = open ? '#1e7a5a' : '#5a3a2e';
-  roundRect(ctx, x + 2, y + 2, c - 4, c - 4, 4); ctx.fill();
+  ctx.fillStyle = open ? '#1e7a5a' : '#7a2e1e';
+  roundRect(ctx, x - c * 0.22, y - c * 0.30, c * 1.44, c * 1.44, 7); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
   ctx.strokeStyle = open ? PALETTE.brassBright : PALETTE.coral;
   ctx.lineWidth = 2.5; ctx.stroke();
   if (open) {
@@ -160,7 +161,7 @@ function drawGate(ctx, game, geo) {
     ctx.fillStyle = glow;
     ctx.fillRect(x - c, y - c, c * 3, c * 3);
   }
-  text(ctx, 'EXIT', x + c / 2, y + c / 2, `bold ${Math.max(9, c * 0.42)}px ${SANS}`,
+  text(ctx, open ? 'EXIT' : 'EXIT 🔒', x + c / 2, y + c / 2, `bold ${Math.max(11, c * 0.52)}px ${SANS}`,
     open ? '#eafff2' : '#ffd9c9', 'center');
   if (!open) {
     for (let i = 0; i < game.sealsLeft; i += 1) {
@@ -175,7 +176,7 @@ function drawGate(ctx, game, geo) {
 function drawPlayer(ctx, game, geo) {
   const x = geo.x + (game.player.px + 0.5) * geo.cell;
   const y = geo.y + (game.player.py + 0.5) * geo.cell;
-  const r = geo.cell * 0.44;
+  const r = geo.cell * 0.54;
   const bob = Math.sin(game.clock * 6) * (game.moving ? 1.6 : 0.6);
   // Lantern light.
   const light = ctx.createRadialGradient(x, y, r, x, y, geo.cell * game.sight);
@@ -196,6 +197,12 @@ function drawPlayer(ctx, game, geo) {
   ctx.fillStyle = '#173f52';
   ctx.beginPath(); ctx.arc(x, y + bob * 0.3, r, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = PALETTE.brassBright; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#c0392b';
+  ctx.beginPath();
+  ctx.moveTo(x - r * 0.9, y + r * 0.55 + bob * 0.3);
+  ctx.lineTo(x + r * 0.9, y + r * 0.55 + bob * 0.3);
+  ctx.lineTo(x, y + r * 1.25 + bob * 0.3);
+  ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#f2c99a';
   ctx.beginPath(); ctx.arc(x, y - r * 0.28 + bob * 0.3, r * 0.52, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#6b4a2a';
@@ -259,8 +266,18 @@ function drawBoard(ctx, game) {
   }
   // Ink trail: every aisle actually walked, so the run reads at a glance.
   if (game.trail && game.trail.length > 1) {
-    ctx.strokeStyle = 'rgba(20,96,122,0.85)';
-    ctx.lineWidth = Math.max(3, geo.cell * 0.16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = Math.max(6, geo.cell * 0.30);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    game.trail.forEach((step, i) => {
+      const tx = geo.x + (step.x + 0.5) * geo.cell;
+      const ty = geo.y + (step.y + 0.5) * geo.cell;
+      if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    });
+    ctx.stroke();
+    ctx.strokeStyle = '#e07b1f';
+    ctx.lineWidth = Math.max(4, geo.cell * 0.20);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath();
     game.trail.forEach((step, i) => {
@@ -315,6 +332,31 @@ function drawBoard(ctx, game) {
     ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(x, y, geo.cell * 6.5 * age, 0, Math.PI * 2); ctx.stroke();
   }
+  for (const warden of game.wardens || []) {
+    if (!game.isVisible(warden.x, warden.y)
+      && !game.explored.has(key(warden.x, warden.y))) continue;
+    const wx = geo.x + (warden.px + 0.5) * geo.cell;
+    const wy = geo.y + (warden.py + 0.5) * geo.cell;
+    const wr = geo.cell * 0.56;
+    const halo = ctx.createRadialGradient(wx, wy, 2, wx, wy, geo.cell * 1.3);
+    halo.addColorStop(0, 'rgba(255,80,60,0.55)');
+    halo.addColorStop(1, 'rgba(255,80,60,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(wx, wy, geo.cell * 1.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8e2323';
+    ctx.beginPath();
+    ctx.moveTo(wx, wy - wr * 1.15);
+    ctx.quadraticCurveTo(wx + wr, wy - wr * 0.2, wx + wr * 0.8, wy + wr);
+    ctx.lineTo(wx - wr * 0.8, wy + wr);
+    ctx.quadraticCurveTo(wx - wr, wy - wr * 0.2, wx, wy - wr * 1.15);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#ffd66e';
+    ctx.beginPath(); ctx.arc(wx - wr * 0.3, wy - wr * 0.25, wr * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(wx + wr * 0.3, wy - wr * 0.25, wr * 0.14, 0, Math.PI * 2); ctx.fill();
+    text(ctx, 'WARDEN', wx, wy + wr * 1.35, `bold ${Math.max(8, geo.cell * 0.34)}px ${SANS}`,
+      '#ff9a8a', 'center');
+  }
   drawPlayer(ctx, game, geo);
   return geo;
 }
@@ -359,6 +401,14 @@ function drawChartPanel(ctx, game) {
       ctx.fill();
     }
   }
+  for (const warden of game.wardens || []) {
+    ctx.fillStyle = '#8e2323';
+    ctx.beginPath();
+    ctx.arc(mapX + (warden.px + 0.5) * cell, mapY + (warden.py + 0.5) * cell,
+      Math.max(3, cell * 0.44), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
   ctx.fillStyle = '#c0392b';
   ctx.beginPath();
   ctx.arc(mapX + (game.player.px + 0.5) * cell, mapY + (game.player.py + 0.5) * cell,
@@ -376,6 +426,12 @@ function drawChartPanel(ctx, game) {
   row('Tide gate', game.gateOpen ? 'OPEN — go!' : `sealed ×${game.sealsLeft}`,
     game.gateOpen ? '#1e7a5a' : '#c0392b');
   row('Sonar shells (SPACE)', `${game.pings}`);
+  if (game.wardens && game.wardens.length) {
+    const near = Math.min(...game.wardens.map((w) =>
+      Math.abs(w.x - game.player.x) + Math.abs(w.y - game.player.y)));
+    row('Tide warden', near <= 8 ? `HUNTING — ${near} aisles!` : 'patrolling',
+      near <= 8 ? '#c0392b' : '#5a4a2a');
+  }
   row('Floodwater', game.flooded ? 'RISING — low aisles slow' : 'low aisles dry',
     game.flooded ? '#14607a' : '#5a4a2a');
   const compass = game.compassTarget();

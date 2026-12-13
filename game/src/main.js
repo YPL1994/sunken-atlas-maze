@@ -103,8 +103,16 @@ function stageShot(name) {
     stageWalk([game.seals[0]], 1);
     game.seals[0].taken = true;
     stageWalk([game.seals[1]], 0.62);
+    stageWalk([game.exit], 0.30);
+    if (game.wardens[0]) {
+      const nearPath = findPath(game.maze, game.player, game.exit);
+      const spot = nearPath[Math.min(4, nearPath.length - 1)] || game.exit;
+      game.wardens[0].x = spot.x; game.wardens[0].y = spot.y;
+      game.wardens[0].px = spot.x; game.wardens[0].py = spot.y;
+      game.reveal(spot.x, spot.y);
+    }
     game.elapsed = 48; game.tideLeft = 102; game.score = 890;
-    game.say('One seal recovered — the EXIT beacon burns through the fog.', 999);
+    game.say('One seal recovered — but the Tide Warden hunts your lantern!', 999);
   } else if (name === 'sonar') {
     game.loadChapter(1);
     game.screen = SCREEN.PLAY;
